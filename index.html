@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffd8e9">
+  <meta name="description" content="手机优先、数据存入私有云端的个人账本">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>桃桃账本</title>
+</head>
+<body>
+  <section id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="logo-bubble">🌸</div>
+      <p class="kicker">PRIVATE CLOUD LEDGER</p>
+      <h1>桃桃账本</h1>
+      <p class="auth-copy">账目只写入你的私有云数据库。换手机或网页失效后，数据仍可从云端恢复与导出。</p>
+      <form id="login-form" class="auth-form">
+        <label>邮箱<input id="auth-email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+        <label>密码<input id="auth-password" type="password" minlength="8" autocomplete="current-password" required placeholder="至少 8 位"></label>
+        <button class="button primary" type="submit">登录云端账本</button>
+      </form>
+      <button id="signup-button" class="button ghost">第一次使用，创建私有账号</button>
+      <p id="auth-message" class="form-message"></p>
+    </div>
+  </section>
+
+  <div id="app" class="app hidden">
+    <div id="preview-banner" class="preview-banner hidden">设计预览模式 · 尚未连接云端</div>
+    <header class="app-header">
+      <div class="header-row">
+        <div>
+          <p class="kicker">MY LITTLE LEDGER</p>
+          <h1 id="view-title">花销图表</h1>
+        </div>
+        <button id="sync-button" class="round-button" aria-label="刷新云端数据"><span>↻</span></button>
+      </div>
+      <div id="period-controls" class="period-controls">
+        <div class="segment" role="tablist" aria-label="统计时间">
+          <button data-granularity="week">周</button>
+          <button data-granularity="month" class="active">月</button>
+          <button data-granularity="year">年</button>
+        </div>
+        <div class="period-switcher">
+          <button id="period-prev" aria-label="上一个时间段">‹</button>
+          <strong id="period-label">本月</strong>
+          <button id="period-next" aria-label="下一个时间段">›</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="stats-view" class="view active">
+        <article class="hero-card">
+          <div>
+            <span id="total-label">本月总支出</span>
+            <strong id="total-expense">¥0.00</strong>
+            <small id="average-label">日均 ¥0.00</small>
+          </div>
+          <div class="hero-saving">
+            <span>预算剩余</span>
+            <strong id="budget-remaining">¥0</strong>
+          </div>
+        </article>
+
+        <article class="card trend-card">
+          <div class="card-title">
+            <div><p class="kicker">TREND</p><h2>花销趋势</h2></div>
+            <span id="peak-label" class="soft-pill">最高 ¥0</span>
+          </div>
+          <div id="trend-chart" class="line-chart" aria-label="花销趋势折线图"></div>
+        </article>
+
+        <article class="card category-card">
+          <div class="card-title">
+            <div><p class="kicker">CATEGORY</p><h2>分类花销</h2></div>
+            <span id="category-count" class="soft-pill">0 个分类</span>
+          </div>
+          <div class="donut-layout">
+            <div id="donut-chart" class="donut"><div><span>总支出</span><strong id="donut-total">¥0</strong></div></div>
+            <div id="donut-legend" class="donut-legend"></div>
+          </div>
+        </article>
+
+        <article class="card ranking-card">
+          <div class="card-title"><div><p class="kicker">RANKING</p><h2>支出排行榜</h2></div></div>
+          <div id="category-ranking" class="ranking-list"></div>
+        </article>
+
+        <article class="card budget-glance">
+          <div class="card-title">
+            <div><p class="kicker">SAVING PLAN</p><h2>每月固定额度</h2></div>
+            <button class="text-button" data-open-view="budget">全部额度</button>
+          </div>
+          <div id="budget-glance-list" class="budget-glance-list"></div>
+        </article>
+      </section>
+
+      <section id="transactions-view" class="view">
+        <div class="list-toolbar">
+          <label class="search-field"><span>⌕</span><input id="transaction-search" type="search" placeholder="搜索备注或交易对方"></label>
+          <select id="transaction-category" aria-label="筛选分类"><option value="">全部分类</option></select>
+        </div>
+        <div id="transaction-list" class="transaction-list"></div>
+      </section>
+
+      <section id="budget-view" class="view">
+        <article class="saving-summary">
+          <span>基础生活总额度</span>
+          <strong id="fixed-limit-total">¥7,000</strong>
+          <p>固定与必要支出先设上限，月底没有花完的部分直接进入储蓄。</p>
+        </article>
+        <div id="budget-list" class="budget-list"></div>
+      </section>
+
+      <section id="profile-view" class="view">
+        <article class="card cloud-card">
+          <div class="cloud-illustration">☁️</div>
+          <div><p class="kicker">CLOUD STATUS</p><h2 id="cloud-status-title">云端数据</h2><p id="cloud-status-copy">正在检查连接状态…</p></div>
+          <div id="cloud-stats" class="cloud-stats"></div>
+        </article>
+
+        <article class="card action-card">
+          <h2>历史账单迁移</h2>
+          <p>在登录状态下选择鲨鱼记账、微信支付或支付宝 CSV。文件会直接解析后写入你的私有数据库，不会打包进公开网页。</p>
+          <label class="button secondary file-button">选择账单 CSV<input id="csv-import" type="file" accept=".csv,text/csv" multiple></label>
+          <div id="import-progress" class="import-progress hidden"><i></i><span>准备导入…</span></div>
+        </article>
+
+        <article class="card action-card">
+          <h2>独立数据副本</h2>
+          <p>即使网页以后无法使用，JSON 和 CSV 仍能被其他软件读取。建议每月下载一次并保存到另一家网盘。</p>
+          <div class="button-row">
+            <button id="export-json" class="button secondary">导出完整 JSON</button>
+            <button id="export-csv" class="button secondary">导出通用 CSV</button>
+          </div>
+        </article>
+
+        <article class="card safety-list">
+          <h2>数据保护</h2>
+          <ul>
+            <li><span>🔐</span><div><strong>每个账号完全隔离</strong><small>数据库行级权限阻止其他账号读取你的记录</small></div></li>
+            <li><span>🕰️</span><div><strong>修改和软删除可追溯</strong><small>审计记录保留修改前后的内容</small></div></li>
+            <li><span>📦</span><div><strong>开放格式可迁移</strong><small>不依赖本程序也能读取 JSON、CSV 和 PostgreSQL 数据</small></div></li>
+          </ul>
+        </article>
+        <button id="logout-button" class="button ghost danger">退出当前账号</button>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="底部导航">
+      <button data-view="transactions"><span>▤</span><small>明细</small></button>
+      <button data-view="stats" class="active"><span>◔</span><small>图表</small></button>
+      <button id="add-transaction" class="add-button" aria-label="记一笔"><span>＋</span><small>记账</small></button>
+      <button data-view="budget"><span>♡</span><small>预算</small></button>
+      <button data-view="profile"><span>◯</span><small>我的</small></button>
+    </nav>
+  </div>
+
+  <dialog id="transaction-dialog" class="bottom-sheet">
+    <form id="transaction-form" method="dialog">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head"><div><p class="kicker">NEW RECORD</p><h2>记一笔</h2></div><button type="button" data-close-dialog>×</button></div>
+      <div class="type-toggle"><button type="button" data-type="支出" class="active">支出</button><button type="button" data-type="收入">收入</button><button type="button" data-type="转账">转账</button></div>
+      <input id="tx-type" type="hidden" value="支出">
+      <label class="amount-field"><span>¥</span><input id="tx-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required></label>
+      <div id="category-picker" class="category-picker"></div>
+      <div class="form-grid">
+        <label>日期<input id="tx-date" type="date" required></label>
+        <label>账户<input id="tx-account" value="未关联"></label>
+        <label class="wide">备注<input id="tx-note" placeholder="写点什么吧"></label>
+      </div>
+      <button class="button primary wide-button" type="submit">保存到云端</button>
+    </form>
+  </dialog>
+
+  <dialog id="budget-dialog" class="bottom-sheet compact-sheet">
+    <form id="budget-form" method="dialog">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head"><div><p class="kicker">MONTHLY LIMIT</p><h2 id="budget-dialog-title">调整额度</h2></div><button type="button" data-close-dialog>×</button></div>
+      <input id="budget-id" type="hidden">
+      <input id="budget-category" type="hidden">
+      <label class="big-input">每月上限<input id="budget-limit" type="number" min="0" step="50" required></label>
+      <label class="switch-row"><span>计入基础生活额度</span><input id="budget-fixed" type="checkbox" checked></label>
+      <button class="button primary wide-button" type="submit">保存额度</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <script src="config.js"></script>
+  <script src="app.js?v=3"></script>
+</body>
+</html>
