@@ -1,4 +1,4 @@
--- 桃桃账本 Supabase/PostgreSQL 数据结构
+-- 阿隅的账本 Supabase/PostgreSQL 数据结构
 -- 在 Supabase Dashboard > SQL Editor 中一次性运行。
 
 create extension if not exists pgcrypto;
@@ -140,4 +140,3 @@ revoke all on public.transactions, public.budget_limits, public.import_batches, 
 grant select,insert,update on public.transactions, public.budget_limits, public.import_batches, public.user_settings to authenticated;
 grant select on public.audit_log to authenticated;
 grant usage,select on sequence public.audit_log_id_seq to authenticated;
-
